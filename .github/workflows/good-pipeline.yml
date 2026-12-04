@@ -83,8 +83,7 @@ jobs:
           path: /tmp
       - run: docker load -i /tmp/image.tar
       - name: Trivy scan
-        # Если эта версия снова выдаст ошибку, замени на @master
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@master
         with:
           image-ref: ${{ env.IMAGE_NAME }}:${{ env.IMAGE_TAG }}
           format: table
@@ -111,7 +110,6 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
       - name: Push image
         run: |
-          # Вручную навешиваем тег latest прямо перед пушем
           docker tag "${{ env.IMAGE_NAME }}:${{ env.IMAGE_TAG }}" "${{ env.IMAGE_NAME }}:latest"
           docker push "${{ env.IMAGE_NAME }}:${{ env.IMAGE_TAG }}"
           docker push "${{ env.IMAGE_NAME }}:latest"
@@ -134,7 +132,6 @@ jobs:
         run: |
           echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
           
-          # Создаем override файл
           cat > docker-compose.ci.yml <<'EOF'
           services:
             backend:
@@ -143,7 +140,6 @@ jobs:
                 - "5000:5000"
           EOF
 
-          # Создаем .env
           cat > .env <<EOF
           BACKEND_IMAGE=${BACKEND_IMAGE}
           DB_PASSWORD=${DB_PASSWORD}
@@ -151,7 +147,6 @@ jobs:
           DB_NAME=${DB_NAME}
           EOF
 
-          # Запускаем строго с указанием env-файла
           docker compose -f "$COMPOSE_FILE" -f docker-compose.ci.yml --env-file .env pull backend
           docker compose -f "$COMPOSE_FILE" -f docker-compose.ci.yml --env-file .env up -d --remove-orphans
 
