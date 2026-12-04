@@ -88,8 +88,8 @@ jobs:
           image-ref: ${{ env.IMAGE_NAME }}:${{ env.IMAGE_TAG }}
           format: table
           exit-code: "1"
-          severity: CRITICAL
-          ignore-unfixed: true
+          severity: CRITICAL,HIGH       # Изменили тут
+          ignore-unfixed: false         # Изменили тут (было true)
 
   push:
     needs: [build, scan]
