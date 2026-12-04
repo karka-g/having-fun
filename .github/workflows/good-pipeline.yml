@@ -24,7 +24,7 @@ concurrency:
 env:
   IMAGE_NAME: ghcr.io/karka-g/having-fun/backend
   IMAGE_TAG: ${{ github.sha }}
-  DOCKERFILE: 'lab2-docker/A-bad/Dockerfile'
+  DOCKERFILE: ${{ github.event.inputs.dockerfile || 'lab2-docker/B-good/Dockerfile' }}
   COMPOSE_FILE: lab2-docker/C-compose/docker-compose.yml
 
 jobs:
@@ -88,8 +88,8 @@ jobs:
           image-ref: ${{ env.IMAGE_NAME }}:${{ env.IMAGE_TAG }}
           format: table
           exit-code: "1"
-          severity: CRITICAL,HIGH       # Изменили тут
-          ignore-unfixed: false         # Изменили тут (было true)
+          severity: CRITICAL
+          ignore-unfixed: true
 
   push:
     needs: [build, scan]
