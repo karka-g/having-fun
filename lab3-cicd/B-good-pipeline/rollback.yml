@@ -1,0 +1,74 @@
+# ==========================================================================
+# Ручной откат на предыдущий образ (часть со звёздочкой).
+# Запускается вручную: Actions → Rollback → Run workflow.
+# ==========================================================================
+name: Rollback
+
+on:
+  workflow_dispatch:
+    inputs:
+      image_tag:
+        description: 'Тег образа (SHA коммита), на который откатываемся'
+        required: true
+      reason:
+        description: 'Причина отката (для истории)'
+        required: false
+        default: 'manual rollback'
+
+permissions:
+  contents: read
+  packages: read
+
+env:
+  COMPOSE_FILE: lab2-docker/C-compose/docker-compose.yml
+
+jobs:
+  rollback:
+    runs-on: [self-hosted]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Rollback
+        env:
+          DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
+          DB_USER: ${{ secrets.DB_USER }}
+          DB_NAME: ${{ secrets.DB_NAME }}
+          BACKEND_IMAGE: ghcr.io/karka-g/having-fun/backend:${{ inputs.image_tag }}
+          ROLLBACK_REASON: ${{ inputs.reason }}
+        run: |
+          set -e
+          START=$(date +%s)
+
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
+
+          cat > docker-compose.ci.yml <<'EOF'
+          services:
+            backend:
+              image: ${BACKEND_IMAGE}
+              ports:
+                - "5000:5000"
+          EOF
+
+          cat > .env <<EOF
+          BACKEND_IMAGE=${BACKEND_IMAGE}
+          DB_PASSWORD=${DB_PASSWORD}
+          DB_USER=${DB_USER}
+          DB_NAME=${DB_NAME}
+          EOF
+
+          docker compose -f "$COMPOSE_FILE" -f docker-compose.ci.yml pull backend
+          docker compose -f "$COMPOSE_FILE" -f docker-compose.ci.yml up -d --remove-orphans
+
+          # ждём, пока сервис поднимется
+          for i in {1..12}; do
+            if curl -fsS http://localhost:5000/health; then
+              END=$(date +%s)
+              echo "✅ Rollback complete. Reason: ${ROLLBACK_REASON}"
+              echo "⏱  Время отката: $((END - START)) сек"
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "❌ Rollback failed — сервис не поднялся"
+          docker compose -f "$COMPOSE_FILE" logs --tail=100
+          exit 1
