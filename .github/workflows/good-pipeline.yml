@@ -109,7 +109,7 @@ jobs:
       # GOOD: exit-code: 1 + severity: CRITICAL — падаем на CRITICAL CVE.
       # GOOD: версия trivy-action зафиксирована на релизе (не master).
       - name: Trivy scan
-        uses: aquasecurity/trivy-action@0.36.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: ${{ env.IMAGE_NAME }}:${{ env.IMAGE_TAG }}
           format: table
