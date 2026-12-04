@@ -81,8 +81,11 @@ jobs:
           file: ${{ env.DOCKERFILE }}
           push: false
           load: true
-          tags: ${{ env.IMAGE_NAME }}:${{ env.IMAGE_TAG }}
-          cache-from: type=gha                   # GOOD: кеш слоёв Docker
+          # GOOD: присваиваем образу сразу два тега — SHA коммита и latest
+          tags: |
+            ${{ env.IMAGE_NAME }}:${{ env.IMAGE_TAG }}
+            ${{ env.IMAGE_NAME }}:latest
+          cache-from: type=gha
           cache-to: type=gha,mode=max
 
       - name: Save image to artifact
