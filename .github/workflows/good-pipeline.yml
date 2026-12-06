@@ -120,7 +120,7 @@ jobs:
     if: github.ref == 'refs/heads/lab3-cicd' && success()
     environment:
       name: production
-      url: http://localhost:5000
+      url: http://localhost:5001
     steps:
       - uses: actions/checkout@v4
       - name: Deploy with docker compose
@@ -137,7 +137,7 @@ jobs:
             backend:
               image: ${BACKEND_IMAGE}
               ports:
-                - "5000:5000"
+                - "5001:5000"
           EOF
 
           cat > .env <<EOF
@@ -157,7 +157,7 @@ jobs:
       - name: Health check
         run: |
           for i in {1..12}; do
-          if curl -fsS http://localhost:5001/health; then
+            if curl -fsS http://localhost:5001/health; then
               echo "✅ Service is alive"
               exit 0
             fi

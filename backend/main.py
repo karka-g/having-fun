@@ -11,8 +11,6 @@ from fastapi.responses import FileResponse
 from psycopg.rows import dict_row
 from pydantic import BaseModel
 
-raise RuntimeError("boom")
-
 BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(BASE_DIR / ".env")
 
@@ -84,4 +82,4 @@ def index():
 
 @app.get("/health")
 def health_check():
-    return {"status": "error"}, 500
+    return {"status": "ok"}
