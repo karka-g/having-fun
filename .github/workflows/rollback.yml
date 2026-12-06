@@ -9,7 +9,7 @@ on:
       image_tag:
         description: 'Тег образа (SHA коммита), на который откатываемся'
         required: true
-        default: 'f62d68a'
+        default: '990789b'
       reason:
         description: 'Причина отката'
         required: false
@@ -33,7 +33,7 @@ jobs:
           DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
           DB_USER: ${{ secrets.DB_USER }}
           DB_NAME: ${{ secrets.DB_NAME }}
-          BACKEND_IMAGE: ghcr.io/karka-g/having-fun/backend:${{ github.event.inputs.image_tag || 'f62d68a' }}
+          BACKEND_IMAGE: ghcr.io/karka-g/having-fun/backend:${{ github.event.inputs.image_tag || '990789b' }}
           ROLLBACK_REASON: ${{ github.event.inputs.reason || 'auto-rollback' }}
         run: |
           set -e
