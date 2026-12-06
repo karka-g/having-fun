@@ -157,7 +157,7 @@ jobs:
       - name: Health check
         run: |
           for i in {1..12}; do
-            if curl -fsS http://localhost:5000/super-broken-endpoint; then
+          if curl -fsS http://localhost:5001/health; then
               echo "✅ Service is alive"
               exit 0
             fi
