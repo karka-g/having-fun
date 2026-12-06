@@ -148,7 +148,7 @@ jobs:
           EOF
 
           docker compose -f "$COMPOSE_FILE" -f docker-compose.ci.yml --env-file .env pull backend
-          docker compose -f "$COMPOSE_FILE" -f docker-compose.ci.yml --env-file .env up -d --remove-orphans
+          docker compose -f "$COMPOSE_FILE" -f docker-compose.ci.yml --env-file .env up -d --wait --remove-orphans
 
   check:
     needs: deploy
