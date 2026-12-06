@@ -1,15 +1,11 @@
 name: Rollback
 
 on:
-  push:
-    paths:
-      - '.github/workflows/rollback.yml'
   workflow_dispatch:
     inputs:
       image_tag:
         description: 'Тег образа (SHA коммита), на который откатываемся'
         required: true
-        default: 'f62d68a1a229eff87058e753525c35f1cc182a67'
       reason:
         description: 'Причина отката'
         required: false
@@ -33,8 +29,8 @@ jobs:
           DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
           DB_USER: ${{ secrets.DB_USER }}
           DB_NAME: ${{ secrets.DB_NAME }}
-          BACKEND_IMAGE: ghcr.io/karka-g/having-fun/backend:${{ github.event.inputs.image_tag || 'f62d68a1a229eff87058e753525c35f1cc182a67' }}
-          ROLLBACK_REASON: ${{ github.event.inputs.reason || 'auto-rollback' }}
+          BACKEND_IMAGE: ghcr.io/karka-g/having-fun/backend:${{ inputs.image_tag }}
+          ROLLBACK_REASON: ${{ inputs.reason }}
         run: |
           set -e
           START=$(date +%s)
