@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       image_tag:
-        description: 'f62d68a'
+        description: 'Тег образа (SHA коммита), на который откатываемся'
         required: true
-        default: 'manual rollback'
+        default: 'f62d68a'
 
 permissions:
   contents: read
