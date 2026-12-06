@@ -1,14 +1,14 @@
 name: Rollback
 
 on:
+  push:
+    paths:
+      - '.github/workflows/rollback.yml'
   workflow_dispatch:
     inputs:
       image_tag:
-        description: 'Тег образа (SHA коммита), на который откатываемся'
+        description: 'f62d68a'
         required: true
-      reason:
-        description: 'Причина отката'
-        required: false
         default: 'manual rollback'
 
 permissions:
