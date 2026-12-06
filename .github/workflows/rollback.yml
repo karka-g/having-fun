@@ -37,7 +37,7 @@ jobs:
 
           echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
 
-          cat > docker-compose.ci.yml <<EOF
+          cat > docker-compose.ci.yml <<'EOF'
           services:
             backend:
               image: ${BACKEND_IMAGE}
@@ -45,7 +45,7 @@ jobs:
                 - "5000:5000"
           EOF
 
-          cat > .env <<EOF
+          cat > .env <<'EOF'
           BACKEND_IMAGE=${BACKEND_IMAGE}
           DB_PASSWORD=${DB_PASSWORD}
           DB_USER=${DB_USER}
