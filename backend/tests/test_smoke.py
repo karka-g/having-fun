@@ -1,2 +1,2 @@
 def test_smoke():
-    assert 2 + 2 == 4
+    assert 1 == 2  # DEMO(D): намеренно падающий тест
