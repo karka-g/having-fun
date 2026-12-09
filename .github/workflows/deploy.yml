@@ -1,0 +1,92 @@
+name: Deploy / Rollback
+
+on:
+  workflow_dispatch:
+    inputs:
+      image_tag:
+        description: 'SHA коммита или тег образа. Для отката — SHA предыдущего рабочего коммита.'
+        required: true
+        type: string
+      reason:
+        description: 'Причина (например, "rollback from <bad-sha>" / "demo: break prod")'
+        required: false
+        type: string
+        default: 'manual deploy'
+
+permissions:
+  contents: read
+  packages: read
+
+# Чтобы два деплоя не перетирали друг друга
+concurrency:
+  group: production-deploy
+  cancel-in-progress: false
+
+env:
+  IMAGE_NAME: ghcr.io/karka-g/having-fun/backend
+  COMPOSE_FILE: lab2-docker/C-compose/docker-compose.yml
+
+jobs:
+  deploy:
+    runs-on: [self-hosted]
+    environment:
+      name: production
+      url: http://localhost:5001
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Login to GHCR
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
+
+      - name: Start timer
+        id: timer
+        run: echo "start=$(date +%s)" >> "$GITHUB_OUTPUT"
+
+      - name: Deploy ${{ inputs.image_tag }}
+        env:
+          DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
+          DB_USER: ${{ secrets.DB_USER }}
+          DB_NAME: ${{ secrets.DB_NAME }}
+          BACKEND_IMAGE: ${{ env.IMAGE_NAME }}:${{ inputs.image_tag }}
+        run: |
+          cat > docker-compose.ci.yml <<'EOF'
+          services:
+            backend:
+              image: ${BACKEND_IMAGE}
+              ports:
+                - "5001:5000"
+          EOF
+
+          cat > .env <<EOF
+          BACKEND_IMAGE=${BACKEND_IMAGE}
+          DB_PASSWORD=${DB_PASSWORD}
+          DB_USER=${DB_USER}
+          DB_NAME=${DB_NAME}
+          EOF
+
+          docker compose -f "$COMPOSE_FILE" -f docker-compose.ci.yml --env-file .env pull backend
+          # Без --wait: хотим, чтобы контейнер стартовал даже если healthcheck красный,
+          # а проверку живости сделает следующий шаг. Так наглядно видно "задеплоили, но не отвечает".
+          docker compose -f "$COMPOSE_FILE" -f docker-compose.ci.yml --env-file .env up -d --remove-orphans
+
+      - name: Health check
+        run: |
+          for i in {1..12}; do
+            if curl -fsS http://localhost:5001/health; then
+              echo "✅ Service is alive"
+              exit 0
+            fi
+            echo "Waiting for /health... ($i/12)"
+            sleep 5
+          done
+          echo "❌ Service is NOT healthy"
+          docker compose -f "$COMPOSE_FILE" -f docker-compose.ci.yml logs --tail=100
+          exit 1
+
+      - name: Report duration
+        if: always()
+        run: |
+          END=$(date +%s)
+          START=${{ steps.timer.outputs.start }}
+          echo "⏱️ Deploy/rollback took $((END - START)) seconds"
+          echo "::notice::Operation took $((END - START))s (tag=${{ inputs.image_tag }}, reason=${{ inputs.reason }})"
